@@ -1,0 +1,11 @@
+.DS_Store
+*.log
+.venv/
+__pycache__/
+*.pyc
+
+# 官方物料原件不入库，只保留自写 SQL 与记录
+*.docx
+*.pdf
+lab-manual.pdf
+lab-materials.zip
