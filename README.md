@@ -11,7 +11,7 @@
 | 1 | 创建 COS 数据湖并使用 DLC 查询 Parquet | 60 min | COS · DLC | 已完成 |
 | 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 已完成（用 DLC Spark 替代 EMR） |
 | 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 已完成（Oceanus 不可购买，改用 Routine Load） |
-| 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 未开始 |
+| 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 已完成（同步 MV 不可用，改用异步 MV） |
 | 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 未开始 |
 | 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 未开始 |
 
@@ -34,14 +34,19 @@
 │   ├── sql/                    # 建库、明细表、Routine Load、窗口聚合、验证
 │   ├── data/                   # 5 条订单事件种子数据
 │   └── evidence/
+├── lab4-tchouse-mv/
+│   ├── README.md               # 四处手册差异、改写验证、为什么没变快
+│   ├── sql/                    # 自检、建库、建表、造数、基线、物化视图
+│   └── evidence/               # 两次 EXPLAIN、MV 定义、清理截图
 ├── reports/
 │   ├── lab1-report.md          # Lab 1 正式报告
 │   ├── lab2-report.md          # Lab 2 正式报告
-│   └── lab3-report.md          # Lab 3 正式报告
+│   ├── lab3-report.md          # Lab 3 正式报告
+│   └── lab4-report.md          # Lab 4 正式报告
 └── README.md
 ```
 
-后续 Lab 4–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
+后续 Lab 5–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
 
 ## 环境约定
 

@@ -1,0 +1,23 @@
+﻿Materialized View,Create Materialized View
+"mv_dt_region_revenue","CREATE MATERIALIZED VIEW mv_dt_region_revenue
+(dt,region,revenue,order_count)
+BUILD IMMEDIATE REFRESH COMPLETE ON MANUAL
+DUPLICATE KEY(`dt`, `region`)
+DISTRIBUTED BY HASH(`dt`) BUCKETS 1
+PROPERTIES (
+""file_cache_ttl_seconds"" = ""0"",
+""is_being_synced"" = ""false"",
+""storage_medium"" = ""hdd"",
+""storage_format"" = ""V2"",
+""inverted_index_storage_format"" = ""V2"",
+""light_schema_change"" = ""true"",
+""storage_vault_id"" = ""1"",
+""storage_vault_name"" = ""s3_vault"",
+""disable_auto_compaction"" = ""false"",
+""enable_single_replica_compaction"" = ""false"",
+""group_commit_interval_ms"" = ""10000"",
+""group_commit_data_bytes"" = ""134217728""
+)
+AS SELECT `internal`.`__internal_schema`.`orders`.`dt`, `internal`.`__internal_schema`.`orders`.`region`, SUM(`internal`.`__internal_schema`.`orders`.`amount`) AS `revenue`, COUNT(*) AS `order_count`
+FROM `internal`.`__internal_schema`.`orders`
+GROUP BY `internal`.`__internal_schema`.`orders`.`dt`, `internal`.`__internal_schema`.`orders`.`region`"
