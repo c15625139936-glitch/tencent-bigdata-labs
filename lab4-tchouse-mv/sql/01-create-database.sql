@@ -1,0 +1,6 @@
+-- Lab 4 / 步骤 1：建库
+-- 预期：SHOW DATABASES 出现 dp_lab4
+
+CREATE DATABASE IF NOT EXISTS dp_lab4;
+
+SHOW DATABASES;
