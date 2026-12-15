@@ -12,7 +12,7 @@
 | 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 已完成（用 DLC Spark 替代 EMR） |
 | 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 已完成（Oceanus 不可购买，改用 Routine Load） |
 | 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 已完成（同步 MV 不可用，改用异步 MV） |
-| 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 未开始 |
+| 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 已完成（手册查询 1 实测 0 条，为受控故障设计） |
 | 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 未开始 |
 
 ## 目录结构
@@ -38,15 +38,21 @@
 │   ├── README.md               # 四处手册差异、改写验证、为什么没变快
 │   ├── sql/                    # 自检、建库、建表、造数、基线、物化视图
 │   └── evidence/               # 两次 EXPLAIN、MV 定义、清理截图
+├── lab5-es-kibana/
+│   ├── README.md               # mapping 决策、空结果排查、时区口径
+│   ├── dsl/                    # 建索引、bulk 写入、三条对照查询
+│   ├── data/                   # 8 行 logfmt 日志种子数据
+│   └── evidence/
 ├── reports/
 │   ├── lab1-report.md          # Lab 1 正式报告
 │   ├── lab2-report.md          # Lab 2 正式报告
 │   ├── lab3-report.md          # Lab 3 正式报告
-│   └── lab4-report.md          # Lab 4 正式报告
+│   ├── lab4-report.md          # Lab 4 正式报告
+│   └── lab5-report.md          # Lab 5 正式报告
 └── README.md
 ```
 
-后续 Lab 5–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
+后续 Lab 6 会按同样结构建目录：`lab6-<主题>/` + `README.md` + `sql/` + `evidence/`。Lab 5 用的是 `dsl/` 而非 `sql/`（ES 用 REST DSL 不用 SQL）。
 
 ## 环境约定
 
