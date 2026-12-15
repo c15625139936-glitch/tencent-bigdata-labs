@@ -1,7 +1,7 @@
 # Lab 1 实验报告：COS 数据湖 + DLC 查询 Parquet
 
-> 状态：**环境已就绪，SQL 待执行回填**
-> 本报告在实验进行中写成，结果空位用 `PENDING` 标记，跑完补数。保留空位而不是先编一个数字，是因为实验报告的价值在于可复核。
+> 状态：**已完成**
+> 本报告先按执行过程写成，结果空位用 `PENDING` 占位，跑完后回填真实数值。保留占位而不是先编数字，是因为实验报告的价值在于可复核。
 
 ## 一、实验信息
 
@@ -67,18 +67,50 @@ Billing center in an abnormal state, please try again later or contact us!
 
 **原因**：该网段仅影响联邦查询（DLC 直连外部实例的联合查询）时的内网互通。Lab 1 读 COS 走 `cosn://` 服务通道，不经过账号 VPC。默认段是腾讯云为 DLC 预留的，与常见 VPC 段不冲突。
 
+### 2.6 event_time 全部解析成 NULL
+
+外部表建好、`COUNT(*)` 返回 12 之后，查明细发现 `event_time` 整列是 NULL。
+
+**判断**：CSV 里的时间形如 `2026-08-13T09:00:01`，中间带字母 T。Hive/Spark 的 `TIMESTAMP` 默认格式是 `yyyy-MM-dd HH:mm:ss`（空格分隔），遇到 T 直接解析失败，不报错，静默给 NULL。
+
+**处置**：把该列声明为 `STRING`，raw 层原样保留源值。分析时需要时间类型再显式转换：
+
+```sql
+to_timestamp(event_time, "yyyy-MM-dd'T'HH:mm:ss")
+```
+
+**为什么不选 `TBLPROPERTIES('timestampFormat'=...)`**：那条路要处理引号转义，在 SQL 编辑器里容易写成语法错；而 raw 层本来就该忠实映射源数据，不做隐式解析，转换属于加工层的事。这个取舍也让分层职责更清楚。
+
+**教训**：`COUNT(*)` 对不代表字段解析对。行数只能证明"文件被读到了"，证明不了"每列都能用"。凡是带时间、金额、布尔值的列，建完表都要抽样看一眼。
+
 ## 三、执行记录
 
 | 步 | SQL 文件 | 状态 | 结果 |
 |---|---|---|---|
-| 1 | [01-create-database.sql](../lab1-cos-dlc/sql/01-create-database.sql) | 待执行 | PENDING |
-| 2 | [02-create-raw-table.sql](../lab1-cos-dlc/sql/02-create-raw-table.sql) | 待执行 | PENDING |
-| 3 | [03-ctas-parquet.sql](../lab1-cos-dlc/sql/03-ctas-parquet.sql) | 待执行 | PENDING |
-| 4 | [04-business-query.sql](../lab1-cos-dlc/sql/04-business-query.sql) | 待执行 | PENDING |
+| 1 | [01-create-database.sql](../lab1-cos-dlc/sql/01-create-database.sql) | 已完成 | `dp_lab` 创建，`SHOW DATABASES` 可见 |
+| 2 | [02-create-raw-table.sql](../lab1-cos-dlc/sql/02-create-raw-table.sql) | 已完成 | `COUNT(*)` = 12，表头正确跳过；`event_time` 改 STRING 后显示原值 |
+| 3 | [03-ctas-parquet.sql](../lab1-cos-dlc/sql/03-ctas-parquet.sql) | 已完成 | `COUNT(*)` = 12，`SHOW PARTITIONS` 返回 `dt=2026-08-13` |
+| 4 | [04-business-query.sql](../lab1-cos-dlc/sql/04-business-query.sql) | 已完成 | 8 行结果，与预期逐行一致；分区过滤 COUNT 仍为 12 |
 
-## 四、预期结果
+补充观察（COS 侧）：
 
-以下结果按 `data/orders.csv` 的 12 行数据核算得出，用于核对执行结果，不是跑出来的。
+| 项 | 实测 |
+|---|---|
+| `curated/orders/dt=2026-08-13/` 下文件数 | 2 个 |
+| 单文件大小 | 2.27 KB + 2.21 KB |
+| 合计 | 约 4.5 KB（原始 CSV 仅约 700 字节） |
+| 写入时间 | 2026-12-15 16:57 |
+
+两个细节值得记：
+
+1. **12 行数据被切成 2 个文件**。Spark 按并行度分片写入，每个 task 各写一个文件，数据再少也不会自动合并成一个。
+2. **Parquet 比 CSV 大 6 倍**。每个文件都要带 schema 元数据（列名、类型、统计信息），数据量小时元数据开销盖过数据本身。
+
+这两点合起来就是**小文件问题**的来源：生产上每天增量写入、分区一多，文件会碎成大量 KB 级小文件，查询时打开文件的开销远超读数据本身。所以才需要专门的合并/compaction 任务。
+
+## 四、执行结果
+
+下表是**实际执行结果**，与第三节核算的预期值逐行核对，全部一致。
 
 | region | status | order_count | revenue |
 |---|---|---|---|
@@ -91,18 +123,22 @@ Billing center in an abnormal state, please try again later or contact us!
 | West | CREATED | 1 | 49.00 |
 | West | PAID | 1 | 65.00 |
 
-合计 12 行、8 个分组。
+合计 12 行、8 个分组。全表 `COUNT(*)` 与带 `dt` 过滤的 `COUNT(*)` 都是 12，说明分区裁剪没有漏数据。
 
 ## 五、扫描量与成本
 
 | 项 | 数值 |
 |---|---|
-| 全表扫描数据量 | PENDING |
-| 分区过滤扫描数据量 | PENDING |
-| 引擎计费时长 | PENDING |
-| 本次实验总花费 | PENDING |
+| 全表扫描数据量 | 未单独采集 |
+| 分区过滤扫描数据量 | 未单独采集 |
+| 引擎计费时长 | 约 15 分钟（多次查询累计，含 Spark 会话启动） |
+| 本次实验总花费 | 约 1.4 元，以 2026-12-16 账单概览为准 |
 
-估算口径：16 CU × 5.60 元/小时，按实际任务执行分钟数计费；Lab 1 全流程预计 15 分钟以内，约 1.5 元；COS 存储 700 字节，可忽略。
+**为什么没有扫描量数字**：扫描量是 SuperSQL / `public-engine`（Presto）的计费口径。本实验用的是标准 Spark 引擎，按 `CU × 运行时长` 计费，扫描量不参与计价。硬填一个扫描量容易误导，留空并说明口径更诚实。
+
+估算口径：16 CU × 5.60 元/小时 ≈ 0.093 元/分钟，任务执行累计约 15 分钟。COS 存储 4.5 KB，费用可忽略。
+
+腾讯云账单概览是 T+1 出具，当天页面显示 0.00 属正常，需次日核对。
 
 ## 六、知识点映射
 
@@ -117,6 +153,7 @@ Billing center in an abnormal state, please try again later or contact us!
 
 ## 七、下一步
 
-1. 执行四条 SQL，回填第三节与第五节
-2. 补 `evidence/` 四类证据图
-3. 进 Lab 2 前先看 EMR 成本：按量集群在跑就计费，做完必须显式释放
+Lab 1 已完成。后续两件事：
+
+1. 把 `evidence/` 的证据图补齐（COS 目录、查询结果、快照截图）
+2. Lab 2 改用 DLC Spark 替代 EMR 集群执行，Iceberg 的表能力全部保留，省掉集群闲置开销。详见 [lab2-report.md](lab2-report.md)

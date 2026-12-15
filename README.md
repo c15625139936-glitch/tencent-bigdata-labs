@@ -8,8 +8,8 @@
 
 | # | 实验 | 时长 | 核心产品 | 状态 |
 |---|---|---|---|---|
-| 1 | 创建 COS 数据湖并使用 DLC 查询 Parquet | 60 min | COS · DLC | 进行中 |
-| 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 未开始 |
+| 1 | 创建 COS 数据湖并使用 DLC 查询 Parquet | 60 min | COS · DLC | 已完成 |
+| 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 已完成（用 DLC Spark 替代 EMR） |
 | 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 未开始 |
 | 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 未开始 |
 | 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 未开始 |
@@ -23,14 +23,19 @@
 │   └── orders.csv              # 12 行订单种子数据（官方物料，仅用于实验）
 ├── lab1-cos-dlc/
 │   ├── README.md               # 操作记录与排错
-│   ├── sql/                    # 可直接执行的 SQL
+│   ├── sql/                    # 建库、建表、CTAS、业务查询
 │   └── evidence/               # 查询 ID、扫描量、截图
+├── lab2-spark-iceberg/
+│   ├── README.md               # 环境替代说明与执行顺序
+│   ├── sql/                    # Iceberg 建表、加列、写入、时间旅行、回退
+│   └── evidence/
 ├── reports/
-│   └── lab1-report.md          # Lab 1 正式实验报告
+│   ├── lab1-report.md          # Lab 1 正式报告
+│   └── lab2-report.md          # Lab 2 正式报告
 └── README.md
 ```
 
-后续 Lab 2–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
+后续 Lab 3–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
 
 ## 环境约定
 
@@ -52,7 +57,7 @@
 2. **EMR、TCHouse-D、ES 是常驻型资源**，实例在跑就计费，必须显式停止或销毁。
 3. 每个 Lab 结束当天核对一次费用中心，别等到月底。
 
-Lab 1 的实际开销记录见 [reports/lab1-report.md](reports/lab1-report.md)。
+Lab 1 的实际开销约 1.4 元，Lab 2 约 0.9 元，详见两份报告。Lab 2 原定的 EMR 集群已用 DLC Spark 引擎替代，省掉集群闲置期的基础开销。
 
 ## 数据说明
 
