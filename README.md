@@ -13,7 +13,7 @@
 | 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 已完成（Oceanus 不可购买，改用 Routine Load） |
 | 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 已完成（同步 MV 不可用，改用异步 MV） |
 | 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 已完成（手册查询 1 实测 0 条，为受控故障设计） |
-| 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 未开始 |
+| 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 已完成（WeData 无法自助购买，改用 DLC Spark 模拟三段 DAG） |
 
 ## 目录结构
 
@@ -43,16 +43,22 @@
 │   ├── dsl/                    # 建索引、bulk 写入、三条对照查询
 │   ├── data/                   # 8 行 logfmt 日志种子数据
 │   └── evidence/
+├── lab6-wedata-quality/
+│   ├── README.md               # 为什么不用 WeData、能力覆盖对照、五条规则设计
+│   ├── sql/                    # 自检、准备、加工、质量、幂等、受控故障、血缘
+│   ├── config/                 # runbook（按官方八项模板填实值）
+│   └── evidence/
 ├── reports/
 │   ├── lab1-report.md          # Lab 1 正式报告
 │   ├── lab2-report.md          # Lab 2 正式报告
 │   ├── lab3-report.md          # Lab 3 正式报告
 │   ├── lab4-report.md          # Lab 4 正式报告
-│   └── lab5-report.md          # Lab 5 正式报告
+│   ├── lab5-report.md          # Lab 5 正式报告
+│   └── lab6-report.md          # Lab 6 正式报告
 └── README.md
 ```
 
-后续 Lab 6 会按同样结构建目录：`lab6-<主题>/` + `README.md` + `sql/` + `evidence/`。Lab 5 用的是 `dsl/` 而非 `sql/`（ES 用 REST DSL 不用 SQL）。
+六个 Lab 均已完成。Lab 5 用的是 `dsl/` 而非 `sql/`（ES 用 REST DSL 不用 SQL）；Lab 6 的 `config/` 存 runbook，因为手册要求提交一份可交接的运维手册而不只是 SQL。
 
 ## 环境约定
 
@@ -79,6 +85,10 @@ Lab 1 的实际开销约 1.4 元，Lab 2 约 0.9 元，详见两份报告。Lab 
 Lab 3 的成本结构不同：CKafka（1.84 元/小时）与 TCHouse-D（3.52 元/小时）**都是常驻计费**，创建即开始计时，合计 5.36 元/小时。这个 Lab 必须一口气跑完立刻销毁，不能像 Lab 1 那样分几天做。实际用时 45 分钟，花费约 4.5 元。
 
 注意两者粒度不同：**TCHouse-D 按秒计价，CKafka 不足一小时按一小时**。CKafka 跨过 60 分钟会直接跳到第二档，是这类实验最容易忽略的成本陷阱。
+
+Lab 4 的 TCHouse-D 存算分离 4 核 16GB（1.34 元/小时）跑了 40 分钟，约 0.90 元。Lab 5 的 ES 2 核 4G × 2 节点加 Kibana（1.55 元/小时）跑了 30 分钟，**0.78 元**。Lab 6 用 DLC Spark 16 CU 跑了约 30 分钟，**约 2.80 元**。
+
+六个 Lab 合计约 **11 元**。作为对照，如果真按手册开 WeData（专业版加调度资源 5,400 元/月起），单个 Lab 6 的成本就是这六个总和的近 500 倍。
 
 ## 云端产品可购买性也是实验约束
 
