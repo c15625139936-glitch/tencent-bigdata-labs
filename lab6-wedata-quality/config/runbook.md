@@ -14,7 +14,7 @@
 
 - **Input partition（输入分区）**
 
-  `dt = 2026-08-13`，源表 `dp_lab.curated_orders`，物理位置
+  `dt = 2026-08-13`，源表 `dp_lab.orders`，物理位置
   `cosn://dp-chenjy-lake-2026-<APPID>/curated/orders/dt=2026-08-13/`（2 个 parquet，共 4.48 KB）
 
   为什么重要：不写分区就等于「全表跑」，既慢又可能读到测试数据。
@@ -62,7 +62,7 @@
 - **Rollback boundary（回滚边界）**
 
   能回滚的：`dp_lab6.*` 三张表（`DROP` 后重跑即可重建）。
-  不能回滚的：`dp_lab.curated_orders`——这是 Lab 1 的产物，Lab 2 的时间旅行
+  不能回滚的：`dp_lab.orders`——这是 Lab 1 的产物，Lab 2 的时间旅行
   验证过它的快照，删掉会破坏前序实验的连贯性。
 
   所以：**Lab 6 的任何操作都不允许写入 `dp_lab` 库。**

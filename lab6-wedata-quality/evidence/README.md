@@ -6,7 +6,7 @@
 
 | 文件 | 对应检查项 | 内容 |
 |---|---|---|
-| `01_input.png` | 输入证据 | `quality_sample.csv` 期望值 + `curated_orders` 的 12 行 |
+| `01_input.png` | 输入证据 | `quality_sample.csv` 期望值 + `orders` 的 12 行 |
 | `02_resource-config.txt` | 资源可追溯 | DLC 引擎 DataEngine ID、16 CU、单价 |
 | `03_task-or-query-id.txt` | 任务可定位 | 每条 SQL 的 Query ID（DLC 查询历史里复制） |
 | `04_preflight.txt` | 过程证据 | `SHOW TABLES` / `DESCRIBE` 输出，证明表和字段 |

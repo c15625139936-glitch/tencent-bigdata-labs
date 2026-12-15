@@ -42,7 +42,7 @@ WeData 是**纯包年包月**产品，没有按量计费：
 
 ```
 COS 原始 CSV（Lab 1 上传）
-  └─> dp_lab.curated_orders        Iceberg，12 行，dt=2026-08-13
+  └─> dp_lab.orders        curated 结果，12 行，dt=2026-08-13（date 类型）
         └─> dp_lab6.stg_orders     prepare：清洗 + 去重
               └─> dp_lab6.dws_region_revenue   transform：按区域聚合
                     └─> dp_lab6.dq_result      quality：旁路校验，不阻断写入
@@ -64,11 +64,24 @@ COS 原始 CSV（Lab 1 上传）
 | 5 | `sql/05-controlled-failure.sql` | 造 3 种脏数据 | 规则抓到，修复后恢复 |
 | 6 | `sql/06-lineage.sql` | 血缘反推 | 能看到 Scan 表名 |
 
+## 实测发现的四处与假设不符
+
+跑之前按官方 SQL 的示例名写了 `dp_lab.curated_orders`，实际落地名不是它：
+
+| 项 | 假设 | 实测 | 后果 |
+|---|---|---|---|
+| 源表名 | `curated_orders` | **`dp_lab.orders`** | 全部 SQL 报 `TABLE_OR_VIEW_NOT_FOUND` |
+| `amount` 类型 | DOUBLE | **`decimal(18,2)`** | 聚合结果类型要跟着改，否则精度口径不一致 |
+| `dt` 类型 | STRING | **`date`** | 字面量要写 `DATE '2026-08-13'` |
+| `orders_iceberg` 的 `coupon_id` | 应该有（Lab 2 加的） | **没有** | 印证 Lab 2 那次回退把 schema 一起退了 |
+
+第三点值得单独记：`WHERE dt = '2026-08-13'` 在 Spark 里对 date 列也能跑（隐式 cast），**但它能跑不等于它规范**。换个引擎或换个日期格式就可能静默返回空结果——这是「空结果排查」的第一类原因。
+
 ## 三个设计要点
 
 ### 1. 准备层为什么不能省
 
-源表 `curated_orders` 谁都能查。如果下游直接查它，清洗逻辑（去重、过滤 NULL、过滤负金额）就散落在每个查询里，改一次要改十处。准备层把清洗固定成一个节点，下游只认它。
+源表 `orders` 谁都能查。如果下游直接查它，规范化逻辑（date 转 string、按主键去重）就散落在每个查询里，改一次要改十处。准备层把清洗固定成一个节点，下游只认它。
 
 这是**分层数仓最根本的理由**：不是为了好看，是为了让变更只发生在一处。
 
@@ -125,8 +138,9 @@ DLC 空闲不收费，这是它和 ES、TCHouse-D 最大的区别。跑完把引
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| `Table or view not found: dp_lab.curated_orders` | Lab 1 的表被清理了 | 从 COS 重建，或改用其它源 |
-| `AnalysisException: cannot resolve amount` | 字段名不对 | 先 `DESCRIBE dp_lab.curated_orders` 看真实字段 |
+| `TABLE_OR_VIEW_NOT_FOUND` | 表名写错（实际是 `dp_lab.orders`，不是 `curated_orders`） | `SHOW TABLES IN dp_lab` 确认真名 |
+| `cannot resolve amount` / 类型不匹配 | 字段名或类型不对（`amount` 是 `decimal(18,2)`、`dt` 是 `date`） | `DESCRIBE dp_lab.orders` |
+| `data engine not found` | 数据探索没绑上 Spark 引擎 | 硬刷新页面，或在资源管理→标准引擎确认地域是广州 |
 | `INSERT OVERWRITE` 后行数翻倍 | 用了 `INSERT INTO` | 改成 `INSERT OVERWRITE` |
 | `dws_total != stg_total` | `region` 为 NULL 被 GROUP BY 吃掉 | 查 `null_region_cnt`，NULL 要单独归组 |
 | 质量全部通过但报表数字错 | 只查了 row_count，没查守恒 | 加 `total_conservation` 规则 |

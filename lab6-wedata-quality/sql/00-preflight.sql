@@ -1,53 +1,54 @@
 -- Lab 6 / 步骤 0：环境自检
--- 在 DLC「数据探索」的 SQL 编辑器里逐条执行
---
--- 这一步不产生任何计费动作（只是元数据查询和一次小扫描），但能确认后面所有
--- SQL 引用的表和字段是否成立。先跑，不要跳过。
+-- 在 DLC「数据探索」的 SQL 编辑器里执行。支持一次粘贴多句、顺序执行。
 
 -- ------------------------------------------------------------
--- 0.1 数据库列表：确认 dp_lab 还在（Lab 1、Lab 2 的产物）
+-- 0.1 数据库列表
 -- ------------------------------------------------------------
 SHOW DATABASES;
 
 -- ------------------------------------------------------------
--- 0.2 Lab 1 的落地表还在不在
+-- 0.2 Lab 1 的落地表
+-- 实测 dp_lab 下有三张：
+--   orders          12 行，Lab 1 的 curated 结果（本实验用它）
+--   orders_iceberg  12 行，Lab 2 转 Iceberg 后的表
+--   orders_raw      原始 CSV 落地
 -- ------------------------------------------------------------
 SHOW TABLES IN dp_lab;
 
--- 预期能看到一个 orders 相关的表，Lab 1 用 CTAS 建的。
--- 如果表名不是 curated_orders，把本目录下所有 SQL 里的
--- dp_lab.curated_orders 全局替换成实际的表名。
-
 -- ------------------------------------------------------------
--- 0.3 字段结构：后面写质量规则要靠它
+-- 0.3 字段结构
 -- ------------------------------------------------------------
-DESCRIBE dp_lab.curated_orders;
+DESCRIBE dp_lab.orders;
 
--- 预期字段（Lab 1 落地时的结构）：
+-- 实测字段（2026-12-15 验证）：
 --   order_id    string
+--   user_id     string
+--   product_id  string
 --   region      string
---   amount      double
---   dt          string      注意：event_time 当时因为带 'T' 被存成了 string
---   event_time  string
+--   amount      decimal(18,2)     <<< 注意是 decimal，不是 double
+--   status      string
+--   event_time  string             <<< Lab 1 因带字母 T，落地成 string
+--   dt          date               <<< 注意是 date，不是 string
+-- 分区字段：dt
 
 -- ------------------------------------------------------------
--- 0.4 数据还在不在，有多少行
+-- 0.4 行数
 -- ------------------------------------------------------------
 SELECT COUNT(*) AS row_count
-FROM dp_lab.curated_orders
-WHERE dt = '2026-08-13';
+FROM dp_lab.orders
+WHERE dt = DATE '2026-08-13';
 
--- 预期 12。这是 Lab 1 写入的 12 行订单。
---
--- 如果这里报 table not found，说明 Lab 1 的表已经被清理。
--- 那就先跑 00b-rebuild-source.sql 从 COS 重新建表。
+-- 预期 12。
+-- 注意 dt 是 date 类型，字面量要写成 DATE '2026-08-13'。
+-- 写成 '2026-08-13' 也能跑（Spark 会隐式 cast），但显式声明更安全，
+-- 也避免在别的引擎上因为格式差异静默返回空。
 
 -- ------------------------------------------------------------
--- 0.5 检查 Iceberg 元数据是否可读（决定能不能做时间旅行类操作）
+-- 0.5 表和存储位置
 -- ------------------------------------------------------------
-DESCRIBE FORMATTED dp_lab.curated_orders;
+DESCRIBE FORMATTED dp_lab.orders;
 
--- 重点看两行：
---   Provider  -> iceberg（说明表格式还在）
---   Location  -> cosn://dp-chenjy-lake-2026-<APPID>/...
--- 这两行确认了「表登记在元数据里」，是后面验证血缘的前提。
+-- 重点看：
+--   Provider  -> parquet 或 iceberg
+--   Location  -> cosn://dp-chenjy-lake-2026-<APPID>/curated/orders
+-- 这两行确认「表登记在元数据里」，是后面验证血缘的前提。
