@@ -1,0 +1,61 @@
+// Lab 5 / 步骤 2：写入 8 条日志
+// 在 Kibana → Dev Tools → Console 里执行
+//
+// 原始数据是 logfmt（key=value），不是 JSON，这里已转换。
+// bulk 格式的规则：每行一个独立的 JSON，末尾必须有换行，不能是 JSON 数组。
+
+POST _bulk
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:00:01Z","service":"checkout","level":"INFO","trace_id":"t001","message":"order accepted","order_id":"O1001"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:00:07Z","service":"checkout","level":"INFO","trace_id":"t002","message":"payment confirmed","order_id":"O1002"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:01:12Z","service":"payment","level":"WARN","trace_id":"t003","message":"payment cancelled","order_id":"O1003"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:02:20Z","service":"checkout","level":"INFO","trace_id":"t004","message":"order accepted","order_id":"O1004"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:03:03Z","service":"inventory","level":"ERROR","trace_id":"t005","message":"inventory timeout","order_id":"O1005"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:04:18Z","service":"checkout","level":"INFO","trace_id":"t006","message":"order accepted","order_id":"O1006"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:05:44Z","service":"payment","level":"ERROR","trace_id":"t007","message":"refund timeout","order_id":"O1007"}
+{"index":{"_index":"dp-lab-app-log"}}
+{"timestamp":"2026-08-13T09:06:01Z","service":"checkout","level":"INFO","trace_id":"t008","message":"order accepted","order_id":"O1008"}
+
+// 预期返回：一大段 JSON，关键看两处
+//   "errors": false
+//   "items" 里 8 条全部 "status": 201
+//
+// 如果 "errors": true，逐条看 items[].index.error.type：
+//   mapper_parsing_exception -> 字段类型不匹配（比如 timestamp 格式 ES 认不出）
+//   index_not_found_exception -> 索引名写错，或第 1 步没执行
+
+// ------------------------------------------------------------
+// 验证写入条数（预期 8）
+// ------------------------------------------------------------
+GET dp-lab-app-log/_count
+
+// ------------------------------------------------------------
+// 验证 mapping 被 dynamic 扩展（预期 6 个字段，多一个 order_id）
+// ------------------------------------------------------------
+GET dp-lab-app-log/_mapping
+
+// order_id 不在建索引时的 mapping 里，是 ES 自动加的（dynamic mapping），
+// 默认类型是 text，带 keyword 子字段。
+// 查询它会用 dp-lab-app-log/_search?q=order_id.keyword:O1005
+//
+// 生产环境通常用 "dynamic": "strict" 关掉这个行为，
+// 防止日志格式变化时悄悄往索引里塞脏字段、撑爆 mapping。
+
+// ------------------------------------------------------------
+// 抽查一条原始文档，确认字段都完整
+// ------------------------------------------------------------
+GET dp-lab-app-log/_doc/1
+
+// 注意 _id 是 ES 自动生成的随机串，不是 1。
+// 想看某条文档，用查询：
+GET dp-lab-app-log/_search
+{
+  "size": 1,
+  "query": { "term": { "trace_id": "t005" } }
+}

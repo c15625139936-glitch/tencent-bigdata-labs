@@ -1,0 +1,118 @@
+// Lab 5 / 步骤 3：三条查询
+// 前两条来自手册 kibana_queries.ndjson，第三条是补充验证。
+
+// ============================================================
+// 查询 1：手册原文 —— 预期 0 条
+// ============================================================
+GET dp-lab-app-log/_search
+{
+  "query": {
+    "bool": {
+      "filter": [
+        { "term": { "service": "checkout" } },
+        { "term": { "level": "ERROR" } }
+      ],
+      "must": [
+        { "match": { "message": "timeout" } }
+      ]
+    }
+  }
+}
+
+// 实测预期：
+//   "hits": { "total": { "value": 0 }, ... }
+//
+// 为什么是 0 条，不是配置错了：
+//   service=checkout 的日志是 t001/t002/t004/t006/t008，全是 INFO。
+//   level=ERROR 的是 t005（inventory）和 t007（payment）。
+//   两个条件互斥，交集为空。
+//
+// 这就是手册 p45「受控故障：Kibana 无结果」的设计。
+// 排查顺序（不要跳步）：
+//   1. 索引模式是否 dp-lab-app-log
+//   2. 时间范围是否覆盖 2026-08-13
+//   3. service/level 是否 keyword（若建成 text，term 会失效）
+//   4. 时区是否 UTC 与本地混用
+//   5. 权限是否能读该索引
+
+// ------------------------------------------------------------
+// 拆开验证：把 bool 条件逐个去掉，看是哪一层过滤掉了数据
+// ------------------------------------------------------------
+
+// 1a. 只查 service=checkout —— 预期 5 条
+GET dp-lab-app-log/_search
+{ "query": { "term": { "service": "checkout" } } }
+
+// 1b. 只查 level=ERROR —— 预期 2 条（t005 inventory、t007 payment）
+GET dp-lab-app-log/_search
+{ "query": { "term": { "level": "ERROR" } } }
+
+// 1c. 只查 message 包含 timeout —— 预期 2 条（同样是 t005、t007）
+GET dp-lab-app-log/_search
+{ "query": { "match": { "message": "timeout" } } }
+
+// 三个单独条件都有结果（5 / 2 / 2），一起用却是 0 ——
+// 这证明不是数据丢了，是业务条件本身没有交集。
+// 这个「拆开验证」的动作用来区分「查不到」和「数据不在」。
+
+// ============================================================
+// 查询 2：手册原文 —— 预期 1 条
+// ============================================================
+GET dp-lab-app-log/_search
+{
+  "query": { "term": { "trace_id": "t005" } }
+}
+
+// 实测预期：
+//   "hits": { "total": { "value": 1 } }
+//   命中的文档：service=inventory, level=ERROR, message="inventory timeout"
+//
+// trace_id 是 keyword，term 精确命中。
+// 这条是「值班工程师用 trace_id 快速定位错误」的标准动作。
+
+// ============================================================
+// 查询 3：补充验证 keyword 与 text 的区别
+// ============================================================
+
+// 3a. 查所有 ERROR 级别的日志 —— 预期 2 条
+GET dp-lab-app-log/_search
+{
+  "query": { "term": { "level": "ERROR" } },
+  "sort": [ { "timestamp": "asc" } ]
+}
+
+// 3b. 按 level 聚合计数 —— 验证 keyword 的聚合能力
+GET dp-lab-app-log/_search
+{
+  "size": 0,
+  "aggs": {
+    "by_level": { "terms": { "field": "level" } },
+    "by_service": { "terms": { "field": "service" } }
+  }
+}
+
+// 预期：
+//   by_level:   INFO 5、ERROR 2、WARN 1
+//   by_service: checkout 5、payment 2、inventory 1
+//
+// 这两个聚合只能对 keyword 做。
+// 如果 level 建成 text，terms 聚合会报 fielddata 错误——
+// 这就是「keyword 用于精确过滤和聚合」的实际含义。
+
+// 3c. 对比：对 text 字段用 term 查一个词组 —— 预期 0 条
+GET dp-lab-app-log/_search
+{
+  "query": { "term": { "message": "inventory timeout" } }
+}
+
+// message 是 text，被分词成 inventory 和 timeout 两个独立的词。
+// term 不做分词，要求整体精确等于 "inventory timeout"，所以查不到。
+// 换成 match 就能查到（match 会先把查询词也分词）。
+//
+// 这一组对比（3c 查不到、用 match 查得到）就是 keyword 与 text 的分界线。
+
+GET dp-lab-app-log/_search
+{
+  "query": { "match": { "message": "inventory timeout" } }
+}
+// 预期 1 条

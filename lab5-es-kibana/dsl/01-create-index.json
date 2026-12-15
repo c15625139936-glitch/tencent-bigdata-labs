@@ -1,0 +1,59 @@
+// Lab 5 / 步骤 1：建索引 + mapping
+// 在 Kibana → Dev Tools → Console 里执行，不要用 curl（集群在 VPC 内，没有公网）
+
+PUT dp-lab-app-log
+{
+  "mappings": {
+    "properties": {
+      "timestamp": { "type": "date" },
+      "service":   { "type": "keyword" },
+      "level":     { "type": "keyword" },
+      "trace_id":  { "type": "keyword" },
+      "message":   { "type": "text" }
+    }
+  }
+}
+
+// 预期返回：
+// {
+//   "acknowledged": true,
+//   "shards_acknowledged": true,
+//   "index": "dp-lab-app-log"
+// }
+
+// ============================================================
+// 为什么这样选类型（对应手册「架构与概念预热」字段表）
+// ============================================================
+// timestamp -> date
+//   date 类型支持范围查询和聚合，是 Kibana 时间过滤的前提。
+//   如果写成 keyword，Kibana 的时间选择器会失效——这是空结果的常见原因之一。
+//
+// service / level -> keyword
+//   两个字段的取值都是有限枚举（checkout/payment/inventory，INFO/WARN/ERROR），
+//   查询方式是「等不等于」，不是「包不包含」。
+//   keyword 不做分词，term 查询可以精确命中，还能直接用于聚合（按 level 分组统计）。
+//   如果写成 text，"checkout-service" 会被切成两个词，term 查 "checkout-service" 就查不到。
+//
+// message -> text
+//   自由文本，查询方式是「包含某个词」，必须分词。
+//   match 查询会先对查询词分词，再和倒排索引比对。
+//
+// trace_id -> keyword
+//   trace_id 形如 "t005"，是标识符不是自然语言。
+//   如果写成 text，ES 会把它当成一个词（因为不含分隔符），看起来也能查，
+//   但一旦 trace_id 形如 "trace-005-abc"，就会被切碎，term 查询失效。
+//   标识符一律 keyword，这是纪律。
+
+// ------------------------------------------------------------
+// 验证 mapping 建对了（预期 5 个字段）
+// ------------------------------------------------------------
+GET dp-lab-app-log/_mapping
+
+// ------------------------------------------------------------
+// 如果索引已存在要重建（本实验不需要，除非改过 mapping）
+// ------------------------------------------------------------
+// DELETE dp-lab-app-log
+//
+// 注意：ES 的字段类型一旦确定就不能原地修改。
+// 改 mapping 的唯一办法是「建新索引 -> reindex -> 删旧索引 -> 起别名」。
+// 这就是手册 p45 说的「Mapping 冲突：创建新索引模板，不直接修改已有字段类型」。
