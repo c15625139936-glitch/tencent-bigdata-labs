@@ -1,0 +1,5 @@
+{"order_id":"O1001","user_id":"U001","amount":128.50,"region":"South","event_type":"PAID","event_time":"2026-08-13T09:00:01Z"}
+{"order_id":"O1002","user_id":"U002","amount":88.00,"region":"East","event_type":"PAID","event_time":"2026-08-13T09:00:07Z"}
+{"order_id":"O1003","user_id":"U001","amount":36.50,"region":"South","event_type":"CANCELLED","event_time":"2026-08-13T09:01:12Z"}
+{"order_id":"O1004","user_id":"U003","amount":259.90,"region":"North","event_type":"PAID","event_time":"2026-08-13T09:02:20Z"}
+{"order_id":"O1005","user_id":"U004","amount":49.00,"region":"West","event_type":"CREATED","event_time":"2026-08-13T09:03:03Z"}

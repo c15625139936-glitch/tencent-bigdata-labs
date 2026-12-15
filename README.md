@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | 创建 COS 数据湖并使用 DLC 查询 Parquet | 60 min | COS · DLC | 已完成 |
 | 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 已完成（用 DLC Spark 替代 EMR） |
-| 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 未开始 |
+| 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 进行中（Oceanus 不可购买，改用 Routine Load） |
 | 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 未开始 |
 | 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 未开始 |
 | 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 未开始 |
@@ -29,13 +29,18 @@
 │   ├── README.md               # 环境替代说明与执行顺序
 │   ├── sql/                    # Iceberg 建表、加列、写入、时间旅行、回退
 │   └── evidence/
+├── lab3-ckafka-doris/
+│   ├── README.md               # Oceanus 替代方案、能力对照、排错
+│   ├── sql/                    # 建库、明细表、Routine Load、窗口聚合、验证
+│   ├── data/                   # 5 条订单事件种子数据
+│   └── evidence/
 ├── reports/
 │   ├── lab1-report.md          # Lab 1 正式报告
 │   └── lab2-report.md          # Lab 2 正式报告
 └── README.md
 ```
 
-后续 Lab 3–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
+后续 Lab 4–6 会按同样结构建目录：`labN-<主题>/` + `README.md` + `sql/` + `evidence/`。
 
 ## 环境约定
 
@@ -58,6 +63,16 @@
 3. 每个 Lab 结束当天核对一次费用中心，别等到月底。
 
 Lab 1 的实际开销约 1.4 元，Lab 2 约 0.9 元，详见两份报告。Lab 2 原定的 EMR 集群已用 DLC Spark 引擎替代，省掉集群闲置期的基础开销。
+
+Lab 3 的成本结构不同：CKafka（1.84 元/小时）与 TCHouse-D（3.52 元/小时）**都是常驻计费**，创建即开始计时，合计 5.36 元/小时。这个 Lab 必须一口气跑完立刻销毁，不能像 Lab 1 那样分几天做。
+
+## 云端产品可购买性也是实验约束
+
+跑 Lab 3 时遇到一个手册没写的情况：Oceanus 在广州地域无法自助购买按量集群，购买页直接返回「该产品暂不支持在本区域售卖」。官方文档写在计费说明里——「如果控制台不可以直接购买按量计费集群，可以通过在线客服寻求帮助」。
+
+包月最便宜的 12 CU 套餐 2352 元/月，对单人实验而言不可接受。Lab 2 的 EMR 也是同样情况（改用 DLC Spark）。
+
+**结论**：认证实验手册假设学员处于「企业账号 + 全量产品可购买」的前提，个人账号跑实验时会持续撞上可购买性限制。这不是配置问题，是账号类型问题，排错时不要往网络和权限上找。
 
 ## 数据说明
 
