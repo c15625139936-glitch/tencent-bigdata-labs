@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | 创建 COS 数据湖并使用 DLC 查询 Parquet | 60 min | COS · DLC | 已完成 |
 | 2 | EMR Spark SQL 批处理与 Iceberg 表演练 | 75 min | EMR · Spark · Iceberg | 已完成（用 DLC Spark 替代 EMR） |
-| 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 进行中（Oceanus 不可购买，改用 Routine Load） |
+| 3 | CKafka → Oceanus → TCHouse-D 实时订单流 | 75 min | CKafka · Oceanus · TCHouse-D | 已完成（Oceanus 不可购买，改用 Routine Load） |
 | 4 | TCHouse-D 建模与物化视图查询加速 | 45 min | TCHouse-D | 未开始 |
 | 5 | ES Service 日志写入、Kibana 检索与生命周期 | 45 min | ES · Kibana | 未开始 |
 | 6 | WeData 批处理编排、质量规则与血缘追踪 | 75 min | WeData · DLC · TCHouse-D | 未开始 |
@@ -36,7 +36,8 @@
 │   └── evidence/
 ├── reports/
 │   ├── lab1-report.md          # Lab 1 正式报告
-│   └── lab2-report.md          # Lab 2 正式报告
+│   ├── lab2-report.md          # Lab 2 正式报告
+│   └── lab3-report.md          # Lab 3 正式报告
 └── README.md
 ```
 
@@ -64,7 +65,9 @@
 
 Lab 1 的实际开销约 1.4 元，Lab 2 约 0.9 元，详见两份报告。Lab 2 原定的 EMR 集群已用 DLC Spark 引擎替代，省掉集群闲置期的基础开销。
 
-Lab 3 的成本结构不同：CKafka（1.84 元/小时）与 TCHouse-D（3.52 元/小时）**都是常驻计费**，创建即开始计时，合计 5.36 元/小时。这个 Lab 必须一口气跑完立刻销毁，不能像 Lab 1 那样分几天做。
+Lab 3 的成本结构不同：CKafka（1.84 元/小时）与 TCHouse-D（3.52 元/小时）**都是常驻计费**，创建即开始计时，合计 5.36 元/小时。这个 Lab 必须一口气跑完立刻销毁，不能像 Lab 1 那样分几天做。实际用时 45 分钟，花费约 4.5 元。
+
+注意两者粒度不同：**TCHouse-D 按秒计价，CKafka 不足一小时按一小时**。CKafka 跨过 60 分钟会直接跳到第二档，是这类实验最容易忽略的成本陷阱。
 
 ## 云端产品可购买性也是实验约束
 
